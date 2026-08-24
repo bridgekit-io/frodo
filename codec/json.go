@@ -23,9 +23,16 @@ func (encoder JSONEncoder) ContentType() string {
 }
 
 // Encode uses the standard encoding/json package to encode the value's JSON onto the writer.
+// A nil value is encoded as JSON null so service methods that return (nil, nil) do not crash.
 func (encoder JSONEncoder) Encode(writer io.Writer, value any) error {
 	if writer == nil {
 		return fmt.Errorf("json encoder: writer error: nil writer")
+	}
+	if value == nil {
+		if _, err := io.WriteString(writer, "null\n"); err != nil {
+			return fmt.Errorf("json encoder: writer error: %w", err)
+		}
+		return nil
 	}
 	if err := json.NewEncoder(writer).Encode(value); err != nil {
 		return fmt.Errorf("json encoder: writer error: %w", err)
